@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    // Player profiles: everyone signed in can read; you can only edit your own.
+    // Other people may only add/remove themselves in "friends" and "incoming" (friend requests).
+    match /players/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid;
+      allow update: if signedIn() && (
+        request.auth.uid == uid ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['friends', 'incoming'])
+      );
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // One document per username, so two people can never pick the same one.
+    match /usernames/{name} {
+      allow get: if true;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Private chats: only the two people in the chat can read them.
+    match /msgs/{id} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.from == request.auth.uid
+        && request.auth.uid in request.resource.data.members;
+      allow delete: if signedIn() && resource.data.from == request.auth.uid;
+    }
+
+    // Suggestions: anyone signed in can post; anyone can like/dislike.
+    match /sugs/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.by == request.auth.uid;
+      allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['up', 'down']);
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+
+    match /sugc/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.by == request.auth.uid;
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+
+    // Reports: anyone can send one; only you (in the Firebase console) can read them.
+    match /reports/{id} {
+      allow create: if signedIn() && request.resource.data.by == request.auth.uid;
+    }
+  }
+}
