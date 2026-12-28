@@ -9,8 +9,8 @@ You need two free accounts: **Firebase** (the database and logins) and **Netlify
 4. In Firestore open the **Rules** tab, delete everything, paste the whole content of `firestore.rules`, and click **Publish**.
 5. **Project settings (gear icon) → Your apps → Web (`</>`)** → register an app (any name, no hosting). Firebase shows a `firebaseConfig` block.
 
-## 2. Put the Firebase settings in the app
-Open `index.html` in any text editor and find `FIREBASE_CONFIG`. Replace each `PASTE_...` value with the matching value from Firebase (`apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`). Save the file. (These values are meant to be public – the rules protect your data.)
+## 2. Firebase settings (already done)
+Your `polyglide` Firebase settings are already inside `index.html`. Nothing to edit.
 
 ## 3. Publish on Netlify
 1. Go to https://app.netlify.com/drop and drag this whole folder (or the zip) onto the page.
