@@ -57,6 +57,11 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.by == request.auth.uid;
     }
 
+    // Notebook: private, only the owner can read or write it.
+    match /notes/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
     // Reports: anyone can send one; only you (in the Firebase console) can read them.
     match /reports/{id} {
       allow create: if signedIn() && request.resource.data.by == request.auth.uid;

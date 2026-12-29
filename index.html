@@ -66,6 +66,7 @@ html.dt button,html.dt select{cursor:pointer}
 html.dt .hdr{overflow-x:visible;flex-wrap:wrap;white-space:normal}
 html.dt [style*="place-items:end center"]{place-items:center!important;padding:20px}
 html.dt [style*="place-items:end center"]>.c{border-radius:28px!important;max-width:620px!important}
+button:disabled{opacity:.4;cursor:default}
 </style></head><body><div id="tb"></div><div id="app"></div>
 <nav id="nav"></nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -96,6 +97,7 @@ const opts=(sel)=>Object.keys(L).map(k=>`<option value="${k}"${k===sel?' selecte
 const logoOld=(s=36)=>`<svg width="${s}" height="${s}" viewBox="0 0 48 48"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6c4cf5"/><stop offset="1" stop-color="#14b8a6"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#lg)"/><path d="M14 36V12h10a8 8 0 010 16H14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 36c4-6 8-6 10-12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>`;
 function save(){try{localStorage.setItem('pg_me',me||'')}catch(e){}}
 function render(){
+ const nt=document.getElementById('nbt');if(nbOn&&nbCur&&tab==='me'&&me&&nbOwner===me&&nt&&nt.dataset.id===nbCur)return;
  const a=$('#app'),sv=[...document.querySelectorAll('#app input[id],#app textarea[id]')].map(e=>[e.id,e.value]),k=$('#inp'),v=k&&k.value,f=document.activeElement&&document.activeElement.id,nav=$('#nav');
  if(!db){nav.style.display='none';if(setup){a.innerHTML=setupH();return}a.innerHTML=`<div class="c"><h2>Sign-in needed</h2><p>Open Polyglide while signed in to Claude so accounts, chats and XP can be saved.</p></div>`;return}
  if(!loaded){a.innerHTML='<p class="mu">Loading…</p>';return}
@@ -104,9 +106,9 @@ function render(){
  nav.innerHTML=[['home','🏠','Home'],['lb','🏆','Ranking'],['cal','📅','Calendar'],['chat','💬','Chat'],['me','👤','Profile']].flatMap(x=>x[0]==='home'?[x,['lib','&#128218;','Library']]:[x]).map(([t,i,l])=>`<button class="${tab===t?'on':''}" onclick="go('${t}')"><span>${i}</span>${l}</button>`).join('');
  a.innerHTML=flagify(({lib:libH,home:()=>cultPg?cultH():rvPage?rvPageH():homeN(),lb:lbH,cal:calH,chat:chatH,me:profN})[tab]())+(view&&view.p?modalH():'')+(view&&view.h?hdrModal():'')+(newCode?codeH():'');
  if(toTop){a.scrollTop=0;try{window.scrollTo(0,0)}catch(e){}toTop=false}sv.forEach(([id,val])=>{const e=document.getElementById(id);if(e&&val&&!e.value){e.value=val;if(f===id)e.focus()}});const n=$('#inp');if(n&&v!=null){n.value=v;if(f==='inp')n.focus()}
- const m=$('#msgs');if(m)m.scrollTop=m.scrollHeight;tUI();
+ const m=$('#msgs');if(m)m.scrollTop=m.scrollHeight;tUI();nbFill();
 }
-function go(t){tab=t;view=null;lesson=null;rvPage=0;cultPg=0;lq='';err='';toTop=true;render()}
+function go(t){msOn=false;ms=null;gmOn=false;gxStop();wm=sb=gx=null;nbFlush();nbOn=false;nbCur=null;tab=t;view=null;lesson=null;rvPage=0;cultPg=0;lq='';err='';toTop=true;render()}
 function loginH(){return `<div style="text-align:center;padding-top:20px">${logo(72)}<h1>Welcome to Polyglide!</h1><p class="mu">Learn a language with friends and family</p></div><div class="c">
 ${err?`<p class="err">${esc(err)}</p>`:''}<small>Username</small><input id="u" value="${esc(form.u)}" autocapitalize="none" autocomplete="username">
 <small>PIN (new here? this creates your account)</small><input id="p" type="password" autocomplete="current-password">
@@ -273,7 +275,7 @@ ${ix.map((i,k)=>{const key=bi+'-'+k,ok=dd.includes(k),wr=hw[key]||[];
 async function chkK(k){
  const p=P[me],bi=curL(p),i=3*bi+k,key=bi+'-'+k,v=gv('in'+k),lp={...lpOf(p)},dd=lp[bi]||[];
  if(!v.trim()||dd.includes(k))return;
- if(!same(v,SN[p.target][i])){(hw[key]=hw[key]||[]).push(1);return render()}
+ if(!same(v,SN[p.target][i])){misAdd('s',i);(hw[key]=hw[key]||[]).push(1);return render()}
  const nd=[...dd,k];lp[bi]=nd;
  const d=p.days||[],T=day(),lr=p.learned||[],kk=p.target+':'+i;
  await up(me,{xp:p.xp+(nd.length>=3?10:0),lpl:{...(p.lpl||(p.lp?{[p.target]:p.lp}:{})),[p.target]:lp},learned:lr.includes(kk)?lr:[...lr,kk],days:(nd.length>=3&&!d.includes(T))?[...d,T]:d})}
@@ -1242,6 +1244,233 @@ Desktop view|Widok na komputer|Изглед за компютър|Vista computer
 Wider layout with a side menu, for a computer screen|Szerszy układ z menu z boku, dla ekranu komputera|По-широк изглед със странично меню, за компютърен екран|Layout più largo con menu laterale, per lo schermo del computer|Breiteres Layout mit Seitenmenü für den Computerbildschirm|Širší rozložení s postranní nabídkou pro obrazovku počítače|带侧边菜单的宽版布局，适合电脑屏幕|Более широкий вид с боковым меню для экрана компьютера|Mise en page plus large avec menu latéral, pour écran d'ordinateur|Bilgisayar ekranı için yan menülü daha geniş düzen
 Nothing here yet|Na razie nic tu nie ma|Още няма нищо тук|Ancora niente qui|Hier ist noch nichts|Zatím tu nic není|这里暂时什么都没有|Здесь пока ничего нет|Rien ici pour l'instant|Burada henüz bir şey yok`.split('\n').forEach(r=>{const a=r.split('|');['pl','bg','it','de','cs','zh','ru','fr','tr'].forEach((l,i)=>{(UT[l]=UT[l]||{})[a[0]]=a[i+1]})});
 const LT={pl:['Lekcja $1 z $2 • +10 XP za lekcję','$1/3 gotowe'],bg:['Урок $1 от $2 • +10 XP за урок','$1/3 готови'],it:['Lezione $1 di $2 • +10 XP per lezione','$1/3 fatte'],de:['Lektion $1 von $2 • +10 XP pro Lektion','$1/3 erledigt'],cs:['Lekce $1 z $2 • +10 XP za lekci','$1/3 hotovo'],zh:['第 $1 课，共 $2 课 • 每课 +10 XP','已完成 $1/3'],ru:['Урок $1 из $2 • +10 XP за урок','$1/3 выполнено'],fr:['Leçon $1 sur $2 • +10 XP par leçon','$1/3 terminé'],tr:['Ders $1 / $2 • ders başına +10 XP','$1/3 tamamlandı']};
+
+// Notebook: private, one document per user (notes/{uid}), max 20 notepads of 4000 characters
+var nbOn=false,nbCur=null,nbList=null,nbOwner=null,nbState='',nbAsk=false,nbTimer=null,nbErr=false;
+function nbDraw(){['nbn','nbt'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()});toTop=true;render()}
+async function nbOpen(){const id=me;nbOn=true;nbCur=null;nbAsk=false;nbErr=false;if(nbOwner!==id){nbList=null;nbOwner=id}nbDraw();
+ if(nbTimer)return;
+ try{const d=await db.doc('notes/'+id).get();if(nbOwner!==id)return;nbList=d.exists?(d.data().list||[]):[]}catch(e){nbErr=true;nbList=null}
+ if(nbOn&&!nbCur)nbDraw()}
+function nbNote(){return (nbList||[]).find(x=>x.id===nbCur)}
+function nbStatus(t){nbState=t;const e=document.getElementById('nbs');if(e){e.textContent=t;tUI()}}
+function nbSave(){clearTimeout(nbTimer);nbTimer=setTimeout(nbFlush,800);nbStatus('Saving…')}
+async function nbFlush(){if(!nbTimer)return;clearTimeout(nbTimer);nbTimer=null;
+ try{await db.doc('notes/'+nbOwner).set({list:nbList});nbStatus('Saved')}catch(e){nbStatus('Not saved');toast('Could not save your notepad')}}
+function nbType(){const n=nbNote();if(!n)return;n.title=document.getElementById('nbn').value;n.text=document.getElementById('nbt').value;
+ document.getElementById('nbc').textContent=n.text.length+'/4000';nbSave()}
+function nbNew(){if(!nbList||nbList.length>=20)return;const n={id:rid(),title:'',text:''};nbList.unshift(n);nbCur=n.id;nbAsk=false;nbSave();nbDraw()}
+function nbPick(i){nbCur=i;nbAsk=false;nbState='';nbDraw()}
+function nbBack(){nbFlush();if(nbCur)nbCur=null;else nbOn=false;nbAsk=false;nbDraw()}
+function nbDel(yes){if(yes){nbList=nbList.filter(x=>x.id!==nbCur);nbCur=null;nbAsk=false;nbSave();nbFlush()}else nbAsk=!nbAsk;nbDraw()}
+function nbH(){const back='<button class="mini" onclick="nbBack()">&larr; Back</button>',n=nbNote();
+ if(n)return `${back}<div class="c" style="background:var(--bb)"><input id="nbn" data-id="${n.id}" maxlength="40" placeholder="Title" oninput="nbType()"><textarea id="nbt" data-id="${n.id}" maxlength="4000" rows="14" placeholder="Write here…" oninput="nbType()" style="resize:vertical"></textarea><div style="display:flex;justify-content:space-between"><small id="nbc"></small><small id="nbs">${nbState}</small></div></div>
+${nbAsk?'<button class="pr" style="background:var(--no);color:#fff" onclick="nbDel(true)">Yes, delete</button><button class="sec" style="margin-top:8px" onclick="nbDel()">Cancel</button>':'<button class="sec" onclick="nbDel()">Delete notepad</button>'}`;
+ if(nbErr)return back+'<div class="c"><p class="err">Could not load your notebook</p></div>';
+ if(!nbList)return back+'<p class="mu">Loading…</p>';
+ return `${back}<h2>&#128211; <span>Notebook</span> <small>${nbList.length}/20</small></h2>
+${nbList.length<20?'<button class="pr" onclick="nbNew()">New notepad</button>':''}
+${nbList.map(x=>`<div class="c nbrow" data-id="${x.id}" style="background:var(--bb);cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis" onclick="nbPick('${x.id}')"><b></b><br><small></small></div>`).join('')}`}
+// filled after translation so your own words are never translated or altered
+function nbFill(){if(msOn&&ms&&ms.k){const i=misItem(ms.k),q=document.getElementById('msq'),a=document.getElementById('msa');if(q)q.textContent=i.q;if(a)a.textContent=i.a}
+ if(gx)document.querySelectorAll('[data-x]').forEach(e=>{e.textContent=gxS[e.dataset.x]});
+ if(sb){const q=document.getElementById('sbq');if(q)q.textContent=sb.q;document.querySelectorAll('.sbb').forEach(e=>{e.textContent=sb.w[e.dataset.k]})}
+ if(wm)document.querySelectorAll('.wmb').forEach(e=>{e.textContent=wm.pairs[e.dataset.i][e.dataset.s==='l'?0:1]});
+ if(!nbOn||tab!=='me')return;const n=nbNote(),t=document.getElementById('nbt');
+ if(n&&t){document.getElementById('nbn').value=n.title;t.value=n.text;document.getElementById('nbc').textContent=n.text.length+'/4000'}
+ document.querySelectorAll('.nbrow').forEach(e=>{const x=(nbList||[]).find(y=>y.id===e.dataset.id);if(x){e.querySelector('b').textContent=x.title||x.text.split('\n')[0].slice(0,40)||'—';e.querySelector('small').textContent=x.text.slice(0,60)}})}
+addEventListener('pagehide',()=>nbFlush());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)nbFlush()});
+// Game: Word match (practice only, no XP)
+var wm=null;
+function wmStart(){const p=P[me],ks=Object.keys(L),a=ks.indexOf(p.native),b=ks.indexOf(p.target),sa=new Set,sb=new Set,pairs=[];
+ const mix=x=>x.map(v=>[Math.random(),v]).sort((m,n)=>m[0]-n[0]).map(v=>v[1]);
+ for(const e of mix(wdLv())){const x=e.w[a],y=e.w[b];if(!x||!y||sa.has(x)||sb.has(y))continue;sa.add(x);sb.add(y);pairs.push([x,y]);if(pairs.length===5)break}
+ wm={pairs,l:mix([0,1,2,3,4].slice(0,pairs.length)),r:mix([0,1,2,3,4].slice(0,pairs.length)),done:[],sel:null,bad:null,miss:0,key:p.native+p.target};render()}
+function wmTap(side,i){if(wm.done.includes(i))return;const s=wm.sel;wm.bad=null;
+ if(!s||s[0]===side)wm.sel=[side,i];else{if(s[1]===i)wm.done.push(i);else{wm.miss++;misText(wm.pairs[s[0]==='l'?s[1]:i][1]);wm.bad=[s,[side,i]]}wm.sel=null}render()}
+function wmH(){if(gx)return gxH();if(sb)return sbH();if(!wm)return `<p class="mu" style="margin-bottom:6px">Level</p><div style="display:flex;gap:8px;margin-bottom:14px">${['A1','A2','B1','All'].map(v=>`<button class="mini" style="flex:1;${gmLv===v?'background:#2563eb;color:#fff':''}" onclick="gmLv='${v}';render()">${v}</button>`).join('')}</div>`+'<button class="pr" onclick="wmStart()">&#129513; <span>Word match</span></button><button class="pr" style="margin-top:10px" onclick="sbStart()">&#129521; <span>Sentence builder</span></button>'+GX.map(g=>`<button class="pr" style="margin-top:10px" onclick="gxStart('${g[0]}')">${g[1]} <span>${g[2]}</span></button>`).join('');
+ const is=(x,s,i)=>x&&x[0]===s&&x[1]===i;
+ const b=(s,i)=>{const ok=wm.done.includes(i),bad=wm.bad&&wm.bad.some(x=>is(x,s,i)),c=ok?'#16a34a':bad?'#dc2626':is(wm.sel,s,i)?'#2563eb':'';
+  return `<button class="sec wmb" data-s="${s}" data-i="${i}" onclick="wmTap('${s}',${i})" style="margin:0;min-height:58px;${c?`background:${c};color:#fff`:''}"></button>`};
+ return `<div class="c"><h3>&#129513; <span>Word match</span></h3><p class="mu">Tap a word and its translation</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${wm.l.map((i,n)=>b('l',i)+b('r',wm.r[n])).join('')}</div><p><span>Mistakes</span>: ${wm.miss}</p>${wm.done.length===wm.pairs.length?'<h3>&#127881; <span>All matched</span></h3>':''}<button class="pr" ${wm.done.length===wm.pairs.length?'':'disabled'} onclick="wmStart()">New words</button></div>`}
+// Game: Sentence builder (practice only, no XP)
+var sb=null;
+function sbStart(){const p=P[me],zh=p.target==='zh';
+ const words=t=>zh?(t.replace(/（[^）]*）|\([^)]*\)/g,'').replace(/[。，？！、.,?!\s]/g,'').match(/.{1,2}/gu)||[]):t.split(/\s+/).map(w=>w.replace(/^[„“"«¿¡]+|[.,!?;:…”"»]+$/g,'')).filter(Boolean);
+ const ok=SE.map((e,i)=>i).filter(i=>{const n=words(SN[p.target][i]).length;return lvOk(SE[i].l)&&n>=3&&n<=20&&(!sb||i!==sb.i)});
+ const i=ok[Math.floor(Math.random()*ok.length)],w=words(SN[p.target][i]),mix=w.map((_,k)=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+ if(mix.every((k,n)=>w[k]===w[n]))mix.reverse();
+ sb={i,w,mix,pick:[],q:SN[p.native][i],join:zh?'':' ',res:''};render()}
+function sbTap(k){if(sb.res==='ok')return;const n=sb.pick.indexOf(k);if(n<0)sb.pick.push(k);else sb.pick.splice(n,1);
+ sb.res=sb.pick.length===sb.w.length?(sb.pick.every((x,j)=>sb.w[x]===sb.w[j])?'ok':'no'):'';if(sb.res==='no')misAdd('s',sb.i);render()}
+function sbH(){const b=(k,on)=>`<button class="mini sbb" data-k="${k}" onclick="sbTap(${k})" style="font-size:17px;padding:10px 14px;${on?'background:#2563eb;color:#fff':''}"></button>`,row='display:flex;flex-wrap:wrap;gap:8px;min-height:44px;margin:12px 0';
+ return `<div class="c"><h3>&#129521; <span>Sentence builder</span></h3><p class="mu">Put the words in the right order</p><p id="sbq" style="font-weight:700;font-size:19px"></p><div style="${row};border-bottom:2px dashed #9ca3af;padding-bottom:10px">${sb.pick.map(k=>b(k,true)).join('')}</div><div style="${row}">${sb.mix.filter(k=>!sb.pick.includes(k)).map(k=>b(k)).join('')}</div>${sb.res==='ok'?'<h3 style="color:#16a34a">&#127881; <span>Correct</span></h3>':sb.res==='no'?'<p style="color:#dc2626"><span>Not quite, tap a word to move it back</span></p>':''}<button class="pr" ${sb.res==='ok'?'':'disabled'} onclick="sbStart()">New sentence</button></div>`}
+function gmBack(){if(wm||sb||gx){gxStop();wm=sb=gx=null;toTop=true;render()}else gmShow(false)}
+// Five more games (practice only, no XP). Words are filled in after translation, via data-x.
+var gx=null,gxS=[],gxTimer=null;
+const GX=[['miss','&#129513;','Missing word','Choose the missing word'],['tf','&#9989;','True or false','Is this translation right?'],['mem','&#127183;','Memory cards','Turn two cards to find a pair'],['spell','&#128292;','Spell it','Tap the letters in order'],['speed','&#9201;&#65039;','Speed round','How many can you get in 60 seconds?'],['sent','&#128172;','Pick the sentence','Choose the right translation'],['letter','&#128289;','Missing letter','Choose the missing letter'],['odd','&#129300;','Odd one out','Which word does not belong?']];
+const mixA=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]),one=a=>a[Math.floor(Math.random()*a.length)];
+function wordPool(){const p=P[me],ks=Object.keys(L),a=ks.indexOf(p.native),b=ks.indexOf(p.target),sa=new Set,sc=new Set;
+ return mixA(wdLv().filter(e=>e.w[a]&&e.w[b])).map(e=>[e.w[a],e.w[b]]).filter(([x,y])=>{if(sa.has(x)||sc.has(y))return false;sa.add(x);sc.add(y);return true})}
+function gxStop(){clearInterval(gxTimer);gxTimer=null}
+function gxStart(id){gxStop();gx={id,score:0,total:0};if(id==='speed'){gx.end=Date.now()+60000;gxTimer=setInterval(()=>{const l=Math.ceil((gx.end-Date.now())/1000),e=document.getElementById('gxt');if(l<=0){gxStop();gx.over=true;render()}else if(e)e.textContent=l},250)}gxNext()}
+function gxNext(){const g=gx;g.res=null;g.tried=false;g.chosen=null;g.full=null;const w=wordPool();
+ if(g.id==='tf'||g.id==='speed'){const [x,y]=w[0];g.ask=x;g.ans=y;if(g.id==='tf'){g.truth=Math.random()<.5;g.shown=g.truth?y:w[1][1]}else g.opts=mixA([y,w[1][1],w[2][1],w[3][1]])}
+ if(g.id==='mem'){g.cards=mixA(w.slice(0,6).flatMap(([x,y],i)=>[[i,x],[i,y]]));g.open=[];g.found=[];g.moves=0}
+ if(g.id==='spell'){const clean=s=>s.replace(/（[^）]*）|\([^)]*\)/g,'').trim(),min=P[me].target==='zh'?2:3;
+  const [x,y]=w.find(([x,y])=>{const c=[...clean(y)];return c.length>=min&&c.length<=10&&!/[\s\/,]/.test(clean(y))})||w[0];
+  g.ask=x;g.ans=[...clean(y)];g.letters=mixA(g.ans.map((c,i)=>i));g.pick=[]}
+ if(g.id==='miss'){const p=P[me],split=t=>t.split(/\s+/).map(s=>s.replace(/^[„“"«¿¡]+|[.,!?;:…”"»。，？！]+$/g,'')).filter(Boolean);
+  if(p.target==='zh'){const [x,y]=w[0];g.ask=x;g.line='＿＿';g.ans=y;g.opts=mixA([y,w[1][1],w[2][1],w[3][1]])}
+  else{const ids=mixA(SE.map((e,i)=>i).filter(i=>lvOk(SE[i].l)&&split(SN[p.target][i]).length>=3)),t=split(SN[p.target][ids[0]]),k=Math.floor(Math.random()*t.length);
+   g.ask=SN[p.native][ids[0]];g.full=SN[p.target][ids[0]];g.ans=t[k];g.line=t.map((s,i)=>i===k?'＿＿':s).join(' ');
+   const o=new Set([g.ans]);for(const i of ids.slice(1)){if(o.size===4)break;o.add(one(split(SN[p.target][i])))}g.opts=mixA([...o])}}
+ const p=P[me],strip=s=>s.replace(/（[^）]*）|\([^)]*\)/g,'').trim();
+ if(g.id==='sent'){const ids=mixA(SE.map((e,i)=>i).filter(i=>lvOk(SE[i].l)));g.ask=SN[p.native][ids[0]];g.ans=SN[p.target][ids[0]];g.opts=mixA([...new Set(ids.map(i=>SN[p.target][i]))].slice(0,3))}
+ if(g.id==='letter'){const all=w.map(([x,y])=>[x,[...strip(y)]]).filter(([x,c])=>c.length>=2&&c.length<=10&&!/[\s\/,]/.test(c.join(''))),[x,c]=all[0],k=Math.floor(Math.random()*c.length),low=s=>s.toLocaleLowerCase(p.target);
+  g.ask=x;g.full=c.join('');g.ans=low(c[k]);g.line=c.map((ch,i)=>i===k?'＿':ch).join('');g.opts=mixA([g.ans,...mixA([...new Set(all.flatMap(a=>a[1].map(low)))].filter(ch=>ch!==g.ans&&/\p{L}/u.test(ch))).slice(0,3)])}
+ if(g.id==='odd'){const b=Object.keys(L).indexOf(p.target),by={};(()=>{const t=e=>['Animals','Colours','Body parts','Family','Food'].includes(e.t),a=WD.filter(e=>t(e)&&lvOk(e.l)),n={};a.forEach(e=>n[e.t]=(n[e.t]||0)+1);return Object.values(n).filter(v=>v>=4).length>=2?a:WD.filter(t)})().forEach(e=>{(by[e.t]=by[e.t]||new Set).add(e.w[b])});
+  const [m,o]=mixA(Object.keys(by).filter(t=>by[t].size>=4));const same=mixA([...by[m]]).slice(0,3);g.ans=mixA([...by[o]]).find(v=>!by[m].has(v));g.ask='';g.line='';g.opts=mixA([g.ans,...same])}
+ render()}
+function gxChoose(n){const g=gx;if(g.over||g.res===true)return;const ok=g.id==='tf'?(n===1)===g.truth:g.opts[n]===g.ans;if(!g.tried){g.tried=true;g.total++;if(ok)g.score++}
+ if(!ok&&g.id!=='odd')misText(g.full||g.ans);
+ if(g.id==='speed'&&ok)return gxNext();g.res=ok;g.chosen=n;render()}
+function gxCard(n){const g=gx;if(g.found.includes(n)||g.open.includes(n))return;if(g.open.length===2)g.open=[];g.open.push(n);
+ if(g.open.length===2){g.moves++;if(g.cards[g.open[0]][0]===g.cards[g.open[1]][0]){g.found.push(...g.open);g.open=[]}}render()}
+function gxLetter(i){const g=gx;if(g.res)return;const n=g.pick.indexOf(i);if(n<0)g.pick.push(i);else g.pick.splice(n,1);
+ g.res=g.pick.length===g.ans.length&&g.pick.every((x,j)=>g.ans[x]===g.ans[j])?true:null;if(!g.res&&g.pick.length===g.ans.length)misText(g.ans.join(''));render()}
+function gxH(){const g=gx,[,icon,name,help]=GX.find(x=>x[0]===g.id);gxS=[];
+ const x=t=>`data-x="${gxS.push(t)-1}"`,bt=(t,on,c,extra='')=>`<button class="sec" ${t===null?'':x(t)} onclick="${on}" style="margin:0;min-height:52px;${c?`background:${c};color:#fff;`:''}${extra}">${t===null?'?':''}</button>`,
+ big=t=>`<p ${x(t)} style="font-weight:700;font-size:21px;text-align:center"></p>`,grid=(n,h)=>`<div style="display:grid;grid-template-columns:repeat(${n},1fr);gap:8px">${h}</div>`,col=ok=>ok?'#16a34a':'#dc2626';
+ let b='';
+ if(['miss','sent','letter','odd'].includes(g.id)||(g.id==='speed'&&!g.over))b=(g.id==='speed'?`<p style="text-align:center">&#9201;&#65039; <b id="gxt">${Math.max(0,Math.ceil((g.end-Date.now())/1000))}</b> &bull; &#11088; ${g.score}</p>`:'')+big(g.ask)+(g.line&&['miss','letter'].includes(g.id)?big(g.line):'')+grid(g.id==='sent'?1:2,g.opts.map((o,n)=>bt(o,`gxChoose(${n})`,g.chosen===n?col(g.res):'')).join(''));
+ if(g.id==='speed'&&g.over)b=`<h3 style="text-align:center">&#11088; ${g.score} / ${g.total}</h3>`;
+ if(g.id==='tf')b=big(g.ask)+big(g.shown)+grid(2,['True','False'].map((l,i)=>{const n=i?0:1;return `<button class="sec" style="margin:0;${g.res!==null&&g.chosen===n?`background:${col(g.res)};color:#fff`:''}" onclick="gxChoose(${n})">${l}</button>`}).join(''))+(g.res===true&&!g.truth?big(g.ans):'');
+ if(g.id==='mem')b=grid(3,g.cards.map((c,n)=>{const f=g.found.includes(n),o=f||g.open.includes(n);return bt(o?c[1]:null,`gxCard(${n})`,f?'#16a34a':o?'#2563eb':'','min-height:72px;overflow-wrap:anywhere')}).join(''))+`<p><span>Moves</span>: ${g.moves}</p>`+(g.found.length===g.cards.length?'<h3>&#127881; <span>All matched</span></h3>':'');
+ if(g.id==='spell'){const L2=(i,on)=>bt(g.ans[i],`gxLetter(${i})`,on?'#2563eb':'','min-width:46px;width:auto'),row=h=>`<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:52px;margin:12px 0">${h}</div>`;
+  b=big(g.ask)+row(g.pick.map(i=>L2(i,true)).join(''))+row(g.letters.filter(i=>!g.pick.includes(i)).map(i=>L2(i)).join(''))+(g.res?'<h3>&#127881; <span>Correct</span></h3>':'')}
+ const solved=g.id==='mem'?g.found.length===g.cards.length:g.res===true,lock=ok=>ok?'':'disabled ';
+ const next=g.id==='speed'?(g.over?`<button class="pr" onclick="gxStart('speed')">Play again</button>`:''):`<button class="pr" ${lock(solved)}style="margin-top:12px" onclick="gxNext()">Next</button>`;
+ return `<div class="c"><h3>${icon} <span>${name}</span></h3><p class="mu">${help}</p>${b}${['miss','tf','sent','letter','odd'].includes(g.id)?`<p>&#11088; ${g.score} / ${g.total}</p>`:''}${next}</div>`}
+var gmLv='A1';const lvOk=l=>gmLv==='All'||l===gmLv;
+// a level with too few words borrows from the others so every game still works
+const wdLv=()=>{const a=WD.filter(e=>lvOk(e.l));return a.length>=12?a:WD};
+// My mistakes: kept in the player's document as "target|s or w|English text", newest first, max 100
+var msOn=false,ms=null;
+function misAdd(type,i){const p=P[me],en=type==='s'?SN.en[i]:WD[i].w[0],k=p.target+'|'+type+'|'+en,old=p.miss||[];if(old[0]===k)return;
+ p.miss=[k,...old.filter(x=>x!==k)].slice(0,100);up(me,{miss:p.miss}).catch(()=>{})}
+function misText(t){if(!t)return;const p=P[me],n=s=>norm(String(s).replace(/（[^）]*）|\([^)]*\)/g,'').trim()),v=n(t);
+ let i=SN[p.target].findIndex(s=>n(s)===v);if(i>=0)return misAdd('s',i);
+ const b=Object.keys(L).indexOf(p.target);i=WD.findIndex(e=>n(e.w[b])===v);if(i>=0)misAdd('w',i)}
+function misItem(k){const p=P[me],[t,type,...r]=k.split('|'),en=r.join('|'),ks=Object.keys(L),a=ks.indexOf(p.native),b=ks.indexOf(t);
+ if(type==='s'){const i=SN.en.indexOf(en);return i<0?null:{q:SN[p.native][i],a:SN[t][i]}}
+ const e=WD.find(e=>e.w[0]===en);return e?{q:e.w[a],a:e.w[b]}:null}
+const misList=()=>(P[me].miss||[]).filter(k=>k.startsWith(P[me].target+'|')&&misItem(k));
+function msDraw(){const e=document.getElementById('msi');if(e)e.remove();render()}
+function msNext(){ms={k:misList()[0]||null,res:null,show:false};msDraw()}
+function msShow(on){msOn=on;toTop=true;if(on)msNext();else{ms=null;msDraw()}}
+function msCheck(){const v=document.getElementById('msi').value;if(!v.trim()||ms.res===true)return;const t=misItem(ms.k).a;
+ ms.res=zalts(t).some(x=>norm(v)===norm(x))||same(v,t);if(ms.res){const p=P[me];p.miss=(p.miss||[]).filter(x=>x!==ms.k);up(me,{miss:p.miss}).catch(()=>{})}render()}
+function msH(){const head='<button class="mini" onclick="msShow(false)">&larr; Back</button><h2>&#128257; <span>My mistakes</span></h2>';
+ if(!ms.k)return head+'<div class="c"><p class="mu">No mistakes to practise</p></div>';
+ return `${head}<p class="mu"><span>Left to practise</span>: ${misList().length}</p><div class="c"><p id="msq" style="font-weight:700;font-size:21px"></p><input id="msi" autocomplete="off" placeholder="Type your answer…" onkeydown="if(event.key==='Enter')msCheck()">
+<button class="sec" onclick="msCheck()">Check</button>${ms.res===true?'<p style="color:#16a34a"><span>Correct</span></p>':ms.res===false?'<p style="color:#dc2626"><span>Try again</span></p>':''}
+<button class="sec" style="margin-top:8px" onclick="ms.show=!ms.show;render()">Show answer</button>${ms.show?'<p id="msa" style="font-size:19px"></p>':''}
+<button class="pr" style="margin-top:8px" ${ms.res===true?'':'disabled'} onclick="msNext()">Next</button></div>`}
+// Settings: change password and privacy policy
+const CONTACT_EMAIL=''; // add a contact address here
+async function changePw(){const o=document.getElementById('cpo').value,n=document.getElementById('cpn').value,m=document.getElementById('cpn2').value,u=auth.currentUser;
+ if(!o||!n)return toast('Fill in all password boxes');if(n.length<6)return toast('Password must be at least 6 characters');if(n!==m)return toast('The new passwords do not match');
+ try{await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,o));await u.updatePassword(n);['cpo','cpn','cpn2'].forEach(i=>{const e=document.getElementById(i);if(e)e.value=''});toast('Password changed')}
+ catch(e){toast(/wrong-password|invalid-credential/.test(e&&e.code)?'Current password is wrong':'Could not change the password')}tUI()}
+function pwRows(){const f=(id,l,a)=>`<input id="${id}" type="password" autocomplete="${a}" placeholder="${l}">`;
+ return `<details style="margin-top:12px"><summary><b>Change password</b></summary>${f('cpo','Current password','current-password')}${f('cpn','New password','new-password')}${f('cpn2','Repeat new password','new-password')}<button class="sec" onclick="changePw()">Save new password</button></details>`}
+function privacy(){const d=document.createElement('div');d.id='pp';d.style.cssText='position:fixed;inset:0;z-index:50;overflow-y:auto;background:#0009;padding:env(safe-area-inset-top,16px) 12px 24px';
+ const h=(t,x)=>`<h3>${t}</h3><p>${x}</p>`;
+ d.innerHTML=`<div class="c" style="max-width:560px;margin:16px auto;background:var(--bb)"><button class="mini" onclick="document.getElementById('pp').remove()">&larr; Back</button><h2>Privacy policy</h2><p class="mu">Last updated 29 December 2026</p>
+${h('What we store','Your email address and login, username, name, bio, languages, join date, XP, streak, lesson progress, practice mistakes, friends, blocked users, settings, any pictures you add, your chat messages, suggestions, comments, reports and notebook. Your device also keeps a few preferences.')}
+${h('Why','Only to run the app: to sign you in, save your progress and let you learn with friends. We do not sell your data or show ads.')}
+${h('Who can see it','Other users see your profile and leaderboard position, and your suggestions and comments. Profile data is readable by signed-in users at a technical level, even if your profile is set to private. In the app, chats are only for the two people in them and your notebook is only for you. The person who runs the app can access stored data.')}
+${h('Where it is kept','Accounts and data are stored with Google Firebase. The website is hosted by Netlify. These services process technical data such as your IP address.')}
+${h('Deleting your data','Use Delete my account in Settings. It removes your profile, notebook and the messages, suggestions and comments you wrote. Messages other people sent you and reports may remain.')}
+${h('Contact',CONTACT_EMAIL||'Contact the person who invited you to the app.')}</div>`;
+ document.body.appendChild(d)}
+// Settings: clearing mistakes
+let clrAsk=false;
+function clearMis(yes){if(yes){P[me].miss=[];up(me,{miss:[]}).then(()=>toast('Mistakes cleared')).catch(()=>toast('Could not clear the list'))}clrAsk=!clrAsk&&!yes;render()}
+function clrRow(){return `<div class="row"><div class="g"><b>Clear my mistakes</b><br><small>Empties the practice list in every language</small></div>${clrAsk?'<button class="mini" style="color:var(--no)" onclick="clearMis(true)">Yes</button><button class="mini" onclick="clearMis()">No</button>':'<button class="mini" onclick="clearMis()">Clear</button>'}</div>`}
+var gmOn=false;
+function gmShow(on){gmOn=on;gxStop();wm=sb=gx=null;toTop=true;render()}
+const NBT=`Hide me from the leaderboard|Ukryj mnie w rankingu|Скрий ме от класацията|Nascondimi dalla classifica|In der Rangliste verbergen|Skrýt mě v žebříčku|不在排行榜显示我|Скрыть меня из рейтинга|Me masquer du classement|Beni sıralamada gizle
+Others will not see you in the ranking|Inni nie zobaczą cię w rankingu|Другите няма да те виждат в класацията|Gli altri non ti vedranno in classifica|Andere sehen dich nicht in der Rangliste|Ostatní tě v žebříčku neuvidí|其他人在排行榜上看不到你|Другие не увидят вас в рейтинге|Les autres ne te verront pas dans le classement|Diğerleri seni sıralamada görmez
+Clear my mistakes|Wyczyść moje błędy|Изчисти моите грешки|Cancella i miei errori|Meine Fehler löschen|Smazat moje chyby|清空我的错题|Очистить мои ошибки|Effacer mes erreurs|Hatalarımı temizle
+Empties the practice list in every language|Czyści listę do powtórki we wszystkich językach|Изпразва списъка за упражнение на всички езици|Svuota la lista di ripasso in tutte le lingue|Leert die Übungsliste in allen Sprachen|Vymaže seznam k procvičení ve všech jazycích|清空所有语言的练习列表|Очищает список повторения на всех языках|Vide la liste de révision dans toutes les langues|Tüm dillerdeki alıştırma listesini boşaltır
+Clear|Wyczyść|Изчисти|Cancella|Löschen|Smazat|清空|Очистить|Effacer|Temizle
+Yes|Tak|Да|Sì|Ja|Ano|是|Да|Oui|Evet
+No|Nie|Не|No|Nein|Ne|否|Нет|Non|Hayır
+Mistakes cleared|Błędy wyczyszczone|Грешките са изчистени|Errori cancellati|Fehler gelöscht|Chyby smazány|错题已清空|Ошибки очищены|Erreurs effacées|Hatalar temizlendi
+Change password|Zmień hasło|Смяна на паролата|Cambia password|Passwort ändern|Změnit heslo|修改密码|Изменить пароль|Changer le mot de passe|Şifreyi değiştir
+Current password|Obecne hasło|Текуща парола|Password attuale|Aktuelles Passwort|Současné heslo|当前密码|Текущий пароль|Mot de passe actuel|Mevcut şifre
+New password|Nowe hasło|Нова парола|Nuova password|Neues Passwort|Nové heslo|新密码|Новый пароль|Nouveau mot de passe|Yeni şifre
+Repeat new password|Powtórz nowe hasło|Повтори новата парола|Ripeti la nuova password|Neues Passwort wiederholen|Zopakuj nové heslo|再次输入新密码|Повторите новый пароль|Répète le nouveau mot de passe|Yeni şifreyi tekrarla
+Save new password|Zapisz nowe hasło|Запази новата парола|Salva nuova password|Neues Passwort speichern|Uložit nové heslo|保存新密码|Сохранить новый пароль|Enregistrer le mot de passe|Yeni şifreyi kaydet
+Password changed|Hasło zmienione|Паролата е сменена|Password cambiata|Passwort geändert|Heslo změněno|密码已修改|Пароль изменён|Mot de passe changé|Şifre değiştirildi
+Privacy policy|Polityka prywatności|Политика за поверителност|Informativa sulla privacy|Datenschutzerklärung|Zásady ochrany soukromí|隐私政策|Политика конфиденциальности|Politique de confidentialité|Gizlilik politikası
+My mistakes|Moje błędy|Моите грешки|I miei errori|Meine Fehler|Moje chyby|我的错题|Мои ошибки|Mes erreurs|Hatalarım
+No mistakes to practise|Brak błędów do powtórzenia|Няма грешки за упражняване|Nessun errore da ripassare|Keine Fehler zum Üben|Žádné chyby k procvičení|没有需要练习的错题|Нет ошибок для повторения|Aucune erreur à revoir|Çalışılacak hata yok
+Left to practise|Do powtórzenia|Остават за упражняване|Da ripassare|Noch zu üben|Zbývá procvičit|待练习|Осталось повторить|À revoir|Kalan alıştırma
+Type your answer|Wpisz odpowiedź|Напиши отговора|Scrivi la risposta|Antwort eingeben|Napiš odpověď|输入你的答案|Введите ответ|Écris ta réponse|Cevabını yaz
+Check|Sprawdź|Провери|Controlla|Prüfen|Zkontrolovat|检查|Проверить|Vérifier|Kontrol et
+Try again|Spróbuj ponownie|Опитай пак|Riprova|Versuch es noch mal|Zkus to znovu|再试一次|Попробуйте ещё раз|Réessaie|Tekrar dene
+Show answer|Pokaż odpowiedź|Покажи отговора|Mostra la risposta|Antwort zeigen|Ukázat odpověď|显示答案|Показать ответ|Voir la réponse|Cevabı göster
+Level|Poziom|Ниво|Livello|Niveau|Úroveň|级别|Уровень|Niveau|Seviye
+All|Wszystkie|Всички|Tutti|Alle|Vše|全部|Все|Tous|Tümü
+Pick the sentence|Wybierz zdanie|Избери изречението|Scegli la frase|Wähle den Satz|Vyber větu|选句子|Выбери предложение|Choisis la phrase|Cümleyi seç
+Choose the right translation|Wybierz poprawne tłumaczenie|Избери верния превод|Scegli la traduzione giusta|Wähle die richtige Übersetzung|Vyber správný překlad|选择正确的翻译|Выберите правильный перевод|Choisis la bonne traduction|Doğru çeviriyi seç
+Missing letter|Brakująca litera|Липсващата буква|Lettera mancante|Fehlender Buchstabe|Chybějící písmeno|缺少的字|Пропущенная буква|Lettre manquante|Eksik harf
+Choose the missing letter|Wybierz brakującą literę|Избери липсващата буква|Scegli la lettera mancante|Wähle den fehlenden Buchstaben|Vyber chybějící písmeno|选择缺少的字|Выберите пропущенную букву|Choisis la lettre manquante|Eksik harfi seç
+Odd one out|Co nie pasuje|Кое не пасва|Trova l'intruso|Was passt nicht|Co tam nepatří|找不同类|Найди лишнее|Trouve l'intrus|Farklı olanı bul
+Which word does not belong?|Które słowo nie pasuje?|Коя дума не пасва?|Quale parola non c'entra?|Welches Wort passt nicht dazu?|Které slovo tam nepatří?|哪个词不属于同一类？|Какое слово лишнее?|Quel mot ne va pas avec les autres ?|Hangi kelime gruba ait değil?
+Missing word|Brakujące słowo|Липсващата дума|Parola mancante|Fehlendes Wort|Chybějící slovo|填空|Пропущенное слово|Mot manquant|Eksik kelime
+Choose the missing word|Wybierz brakujące słowo|Избери липсващата дума|Scegli la parola mancante|Wähle das fehlende Wort|Vyber chybějící slovo|选择缺少的词|Выберите пропущенное слово|Choisis le mot manquant|Eksik kelimeyi seç
+True or false|Prawda czy fałsz|Вярно или грешно|Vero o falso|Richtig oder falsch|Pravda, nebo lež|判断对错|Верно или нет|Vrai ou faux|Doğru mu yanlış mı
+Is this translation right?|Czy to tłumaczenie jest poprawne?|Верен ли е този превод?|Questa traduzione è giusta?|Stimmt diese Übersetzung?|Je tento překlad správný?|这个翻译对吗？|Верен ли этот перевод?|Cette traduction est-elle juste ?|Bu çeviri doğru mu?
+True|Prawda|Вярно|Vero|Richtig|Pravda|对|Верно|Vrai|Doğru
+False|Fałsz|Грешно|Falso|Falsch|Lež|错|Неверно|Faux|Yanlış
+Memory cards|Karty pamięci|Карти за памет|Carte memory|Memory-Karten|Pexeso|记忆翻牌|Карточки на память|Cartes mémoire|Hafıza kartları
+Turn two cards to find a pair|Odkryj dwie karty, aby znaleźć parę|Обърни две карти, за да намериш двойка|Gira due carte per trovare una coppia|Decke zwei Karten auf, um ein Paar zu finden|Otoč dvě karty a najdi dvojici|翻两张牌找出一对|Переверните две карты, чтобы найти пару|Retourne deux cartes pour trouver une paire|Eş bulmak için iki kart çevir
+Moves|Ruchy|Ходове|Mosse|Züge|Tahy|步数|Ходы|Coups|Hamle
+Spell it|Przeliteruj|Подреди буквите|Componi la parola|Buchstabiere es|Slož slovo|拼写单词|Составь слово|Épelle le mot|Harfleri diz
+Tap the letters in order|Dotykaj liter po kolei|Докосвай буквите по ред|Tocca le lettere in ordine|Tippe die Buchstaben der Reihe nach an|Klepej na písmena ve správném pořadí|按顺序点击字母|Нажимайте буквы по порядку|Touche les lettres dans l'ordre|Harflere sırayla dokun
+Speed round|Runda na czas|Бърз рунд|Sfida a tempo|Schnellrunde|Kolo na čas|限时挑战|Игра на скорость|Manche éclair|Hız turu
+How many can you get in 60 seconds?|Ile zdołasz w 60 sekund?|Колко ще познаеш за 60 секунди?|Quante ne indovini in 60 secondi?|Wie viele schaffst du in 60 Sekunden?|Kolik jich stihneš za 60 sekund?|60秒内你能答对几个？|Сколько успеете за 60 секунд?|Combien en trouves-tu en 60 secondes ?|60 saniyede kaç tane bilirsin?
+Next|Dalej|Напред|Avanti|Weiter|Další|下一个|Далее|Suivant|İleri
+Play again|Zagraj ponownie|Играй отново|Gioca ancora|Nochmal spielen|Hrát znovu|再玩一次|Играть снова|Rejouer|Tekrar oyna
+Sentence builder|Ułóż zdanie|Подреди изречението|Componi la frase|Satz bauen|Sestav větu|组句|Собери предложение|Construis la phrase|Cümle kurma
+Put the words in the right order|Ułóż słowa w dobrej kolejności|Подреди думите в правилен ред|Metti le parole in ordine|Bringe die Wörter in die richtige Reihenfolge|Seřaď slova ve správném pořadí|把词语按正确顺序排列|Расставьте слова в правильном порядке|Mets les mots dans le bon ordre|Kelimeleri doğru sıraya koy
+Correct|Dobrze|Правилно|Corretto|Richtig|Správně|正确|Правильно|Correct|Doğru
+Not quite, tap a word to move it back|Jeszcze nie, dotknij słowa, aby je cofnąć|Не съвсем, докосни дума, за да я върнеш|Non proprio, tocca una parola per toglierla|Noch nicht ganz, tippe auf ein Wort, um es zurückzulegen|Ještě ne, klepnutím slovo vrátíš|还不对，点击词语可移回|Не совсем, нажмите на слово, чтобы вернуть его|Pas tout à fait, touche un mot pour le retirer|Tam değil, geri almak için kelimeye dokun
+New sentence|Nowe zdanie|Ново изречение|Nuova frase|Neuer Satz|Nová věta|换一句|Новое предложение|Nouvelle phrase|Yeni cümle
+Word match|Dopasuj słowa|Свържи думите|Abbina le parole|Wörter zuordnen|Spoj slova|单词配对|Найди пару|Associe les mots|Kelime eşleştirme
+Tap a word and its translation|Dotknij słowa i jego tłumaczenia|Докосни дума и превода ѝ|Tocca una parola e la sua traduzione|Tippe auf ein Wort und seine Übersetzung|Klepni na slovo a jeho překlad|点击单词和它的翻译|Нажмите на слово и его перевод|Touche un mot et sa traduction|Bir kelimeye ve çevirisine dokun
+Mistakes|Błędy|Грешки|Errori|Fehler|Chyby|错误|Ошибки|Erreurs|Hatalar
+All matched|Wszystko dopasowane|Всичко е свързано|Tutte abbinate|Alles zugeordnet|Vše spojeno|全部配对成功|Все пары найдены|Tout est associé|Hepsi eşleşti
+New words|Nowe słowa|Нови думи|Nuove parole|Neue Wörter|Nová slova|换一组单词|Новые слова|Nouveaux mots|Yeni kelimeler
+Games|Gry|Игри|Giochi|Spiele|Hry|游戏|Игры|Jeux|Oyunlar
+Notebook|Notatnik|Тетрадка|Quaderno|Notizbuch|Zápisník|笔记本|Блокнот|Carnet|Defter
+New notepad|Nowa notatka|Нова бележка|Nuovo blocco note|Neuer Notizblock|Nový poznámkový blok|新建记事本|Новая заметка|Nouveau bloc-notes|Yeni not
+Delete notepad|Usuń notatkę|Изтрий бележката|Elimina blocco note|Notizblock löschen|Smazat poznámkový blok|删除记事本|Удалить заметку|Supprimer le bloc-notes|Notu sil
+Yes, delete|Tak, usuń|Да, изтрий|Sì, elimina|Ja, löschen|Ano, smazat|是的，删除|Да, удалить|Oui, supprimer|Evet, sil
+Cancel|Anuluj|Отказ|Annulla|Abbrechen|Zrušit|取消|Отмена|Annuler|İptal
+Back|Wstecz|Назад|Indietro|Zurück|Zpět|返回|Назад|Retour|Geri
+Title|Tytuł|Заглавие|Titolo|Titel|Název|标题|Название|Titre|Başlık
+Write here|Pisz tutaj|Пиши тук|Scrivi qui|Hier schreiben|Pište sem|在这里写|Пишите здесь|Écrivez ici|Buraya yaz
+Saving|Zapisywanie|Запазване|Salvataggio|Speichern läuft|Ukládání|保存中|Сохранение|Enregistrement|Kaydediliyor
+Saved|Zapisano|Запазено|Salvato|Gespeichert|Uloženo|已保存|Сохранено|Enregistré|Kaydedildi
+Not saved|Nie zapisano|Не е запазено|Non salvato|Nicht gespeichert|Neuloženo|未保存|Не сохранено|Non enregistré|Kaydedilmedi
+Could not load your notebook|Nie udało się wczytać notatnika|Тетрадката не можа да се зареди|Impossibile caricare il quaderno|Notizbuch konnte nicht geladen werden|Zápisník se nepodařilo načíst|无法加载笔记本|Не удалось загрузить блокнот|Impossible de charger le carnet|Defter yüklenemedi`;
+NBT.split('\n').forEach(r=>{const a=r.split('|');['pl','bg','it','de','cs','zh','ru','fr','tr'].forEach((l,i)=>{(UT[l]=UT[l]||{})[a[0]]=a[i+1]})});
 function tUI(){
  const p=P[me];if(!p||p.native==='en'||typeof document.createTreeWalker!=='function')return;
  const d=UT[p.native],lt=LT[p.native];if(!d)return;
@@ -1261,7 +1490,8 @@ const FIREBASE_CONFIG={apiKey:"AIzaSyBWX8yhjrPjPZ8olk0E_jdyefOmsVaCFpI",authDoma
 let auth=null,unsubs=[],mode='in',authBusy=false,setup=false;
 function authErr(e){const c=(e&&e.code)||'';return ({'auth/email-already-in-use':'That email already has an account. Try logging in.','auth/invalid-email':'That email address is not valid','auth/invalid-credential':'Wrong email or password','auth/wrong-password':'Wrong email or password','auth/user-not-found':'Wrong email or password','auth/weak-password':'Password must be at least 6 characters','auth/too-many-requests':'Too many tries. Wait a few minutes and try again','auth/network-request-failed':'No internet connection','permission-denied':'Not allowed. Check the Firestore rules'})[c]||'Something went wrong. Please try again'}
 function setupH(){return `<div class="c" style="margin-top:20px"><h2>Almost there</h2><p>Polyglide needs its database before it can start. Open <b>index.html</b>, find <b>FIREBASE_CONFIG</b> and paste in the values from your Firebase project. The README explains every step.</p></div>`}
-function loginH(){
+function loginH(){return loginH0()+'<p style="text-align:center"><button class="mini" onclick="privacy()">Privacy policy</button></p>'}
+function loginH0(){
  return `<div style="text-align:center;padding-top:20px">${logo(72)}<h1>Welcome to Polyglide!</h1><p class="mu">Learn a language with friends and family</p></div><div class="c">
 <div style="display:flex;gap:8px;margin-bottom:10px">${chip(mode==='in',"mode='in';err='';render()",'Log in')}${chip(mode==='up',"mode='up';err='';render()",'Create account')}</div>
 ${err?`<p class="err">${esc(err)}</p>`:''}<small>Email</small><input id="em" type="email" autocapitalize="none" autocomplete="email" value="${esc(form.e||'')}">
@@ -1307,6 +1537,7 @@ async function deleteMe(){
   for(const x of S)if(x.by===id)await db.doc('sugs/'+x.id).delete();
   for(const c of SC)if(c.by===id)await db.doc('sugc/'+c.id).delete();
   await db.doc('usernames/'+P[id].u).delete();
+  await db.doc('notes/'+id).delete().catch(()=>{});
   await db.doc('players/'+id).delete();
   await u.delete()}catch(e){toast('Could not delete everything. Please try again.')}
  delAsk=false;view=null}
@@ -1338,6 +1569,9 @@ function libH(){
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">${['',...tps].map(x=>chip(lp===x,`lp='${x}';render()`,x||'All topics')).join('')}</div></div><div id="ll">${libItems()}</div>`}
 const gv=id=>{const e=document.getElementById(id);return e?e.value:''};
 function profN(){
+ if(nbOn)return nbH();
+ if(msOn)return msH();
+ if(gmOn)return `<button class="mini" onclick="gmBack()">&larr; Back</button><h2>&#127918; <span>Games</span></h2>${wmH()}`;
  const p=P[me],cv=(id,d)=>document.getElementById(id)?gv(id):d,bio=cv('pb',p.bio||''),
  bub=(t,h)=>`<div class="c" style="background:var(--bb)"><small><b>${t}</b></small>${h}</div>`;
  return `${hero(p,true)}
@@ -1348,7 +1582,10 @@ ${bub('Bio',`<textarea id="pb" rows="4" maxlength="250" placeholder="Tell people
 ${bub('Add a friend',`<input id="pf" autocapitalize="none" placeholder="Friend's username" value="${esc(cv('pf',''))}"><button class="sec" onclick="addF()">Send friend request</button>${fmsg?`<p style="margin:8px 0 0">${fmsg}</p>`:''}`)}
 ${bub('Languages',`<div style="display:flex;justify-content:space-around;align-items:center;text-align:center"><div><small>I speak</small><div style="font-size:48px;line-height:1.2">${FL[p.native]}</div></div><div style="font-size:24px">&rarr;</div><div><small>I'm learning</small><div style="font-size:48px;line-height:1.2">${FL[p.target]}</div></div></div>`)}
 <button class="pr" onclick="saveP2()">Save</button>${smsg?`<p style="text-align:center">${smsg}</p>`:''}
-${view&&view.st?`<div style="position:fixed;inset:0;background:#0007;display:grid;place-items:end center;z-index:9" onclick="view=null;render()"><div class="c" style="width:100%;max-width:560px;margin:0;border-radius:28px 28px 0 0;max-height:85vh;overflow-y:auto" onclick="event.stopPropagation()"><h3>&#9881;&#65039; Settings</h3>${imgRow('Profile picture','avatar')}${imgRow('Banner','banner')}${tgl('Private profile','Only friends can see your bio, streak and join date','priv',!!p.priv)}${tgl('Notifications','Show a badge when you get friend requests','nOff',!p.nOff)}${dtRow()}${genRow(p)}${blockedH()}${recoveryRow()}<button class="sec" style="margin-top:12px" onclick="view=null;logout()">Log out / switch account</button>${delH()}<button class="sec" onclick="view=null;render()">Close</button></div></div>`:''}`}
+<button class="sec" style="margin-top:8px" onclick="nbOpen()">&#128211; Notebook</button>
+<button class="sec" style="margin-top:8px" onclick="gmShow(true)">&#127918; Games</button>
+<button class="sec" style="margin-top:8px" onclick="msShow(true)">&#128257; My mistakes</button>
+${view&&view.st?`<div style="position:fixed;inset:0;background:#0007;display:grid;place-items:end center;z-index:9" onclick="view=null;render()"><div class="c" style="width:100%;max-width:560px;margin:0;border-radius:28px 28px 0 0;max-height:85vh;overflow-y:auto" onclick="event.stopPropagation()"><h3>&#9881;&#65039; Settings</h3>${imgRow('Profile picture','avatar')}${imgRow('Banner','banner')}${tgl('Private profile','Only friends can see your bio, streak and join date','priv',!!p.priv)}${tgl('Notifications','Show a badge when you get friend requests','nOff',!p.nOff)}${dtRow()}${tgl('Hide me from the leaderboard','Others will not see you in the ranking','hideLb',!!p.hideLb)}${clrRow()}${genRow(p)}${blockedH()}${recoveryRow()}${pwRows()}<button class="sec" style="margin-top:12px" onclick="privacy()">Privacy policy</button><button class="sec" style="margin-top:12px" onclick="view=null;logout()">Log out / switch account</button>${delH()}<button class="sec" onclick="view=null;render()">Close</button></div></div>`:''}`}
 function addF(){
  const p=P[me],u=gv('pf').trim().toLowerCase().replace(/^@/,''),o=Object.values(P).find(x=>x.u===u);
  if(!u)fmsg='Type a username first';else if(!o)fmsg='No one has that username';else if(o.id===me)fmsg='That is you!';else if((p.friends||[]).includes(o.id))fmsg='You are already friends';else if((o.incoming||[]).includes(me))fmsg='Request already sent';else if((p.incoming||[]).includes(o.id))fmsg='They already asked you. Accept in the bell on Home.';else{reqF(o.id);fmsg='Request sent to @'+o.u+' &#10003;'}
@@ -1443,7 +1680,7 @@ function nextQ(){
  if(lesson.i>=lesson.q.length){lesson.fin=1;const p=P[me],d=p.days||[];up(me,{xp:p.xp+lesson.s*10,days:d.includes(day())?d:[...d,day()]})}
  render()}
 function lbH(){
- const r=Object.values(P).filter(x=>!isBl(x.id)).sort((a,b)=>b.xp-a.xp);
+ const r=Object.values(P).filter(x=>!isBl(x.id)&&(!x.hideLb||x.id===me)).sort((a,b)=>b.xp-a.xp);
  return `<h2>🏆 Leaderboard</h2><p class="mu" style="margin:0 0 10px">+10 XP for each lesson, -10 XP for every day you miss.</p><div class="c">${r.map((p,i)=>`<div class="row" onclick="openP('${p.id}')">${badge(i)}${avatarH(p,38)}<div class="g">${nm(p)}${p.id===me?' (you)':''}<br><small>@${esc(p.u)}</small></div><b>⚡ ${p.xp}</b></div>`).join('')}</div>`}
 function openP(id){view={p:id};render()}
 function modalOld(){
