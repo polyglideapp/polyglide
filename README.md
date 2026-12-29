@@ -32,3 +32,4 @@ Open the Netlify address on the phone. Android/Chrome: menu → **Install app**.
 - **Safety limits:** the rules stop strangers and stop people reading other people's chats, but a determined friend could still change their own XP. For a big public launch you would move the XP rules to a server (Cloud Functions).
 - **Photos:** profile pictures and banners are saved inside the player profile (shrunk to about 90 KB).
 - **Data from the Claude preview:** it is not copied over. The Netlify version starts with an empty database.
+update
